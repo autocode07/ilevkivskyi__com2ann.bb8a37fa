@@ -1,0 +1,11 @@
+[flake8]
+max-line-length = 110
+ignore =
+  E306,
+  E701,
+  E704,
+  F811,
+  B3,
+  DW12
+exclude =
+  src/com2ann.py
