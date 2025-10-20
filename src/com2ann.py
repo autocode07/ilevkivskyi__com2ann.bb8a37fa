@@ -626,13 +626,6 @@ def com2ann(code: str, *,
     possible, but an exact translation is not guaranteed.
     A summary of translated comments id printed by default.
     """
-    try:
-        # We want to work only with file without syntax errors
-        tree = ast.parse(code,
-                         type_comments=True,
-                         feature_version=python_minor_version)
-    except SyntaxError:
-        return None
     lines = code.splitlines(keepends=True)
     rl = BytesIO(code.encode('utf-8')).readline
     tokens = list(tokenize.tokenize(rl))
