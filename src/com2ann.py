@@ -431,8 +431,7 @@ def process_assign(comment: AssignData, data: FileData,
            lv_line[comment.lvalue_end_offset] == ')'):
         comment.lvalue_end_offset += 1
 
-    lines[comment.lvalue_end_line - 1] = (lvalue_line[:comment.lvalue_end_offset] +
-                                          ': ' + typ +
+    lines[comment.lvalue_end_line - 1] = (lvalue_line[:comment.lvalue_end_offset] + typ +
                                           lvalue_line[comment.lvalue_end_offset:])
 
 
