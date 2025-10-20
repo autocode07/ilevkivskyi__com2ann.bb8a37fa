@@ -109,10 +109,10 @@ class FileData:
 
 class TypeCommentCollector(ast.NodeVisitor):
     def __init__(self, silent: bool) -> None:
-        super().__init__()
-        self.silent = silent
+        """TODO: Implement this function"""
         self.found: List[Union[AssignData, FunctionData]] = []
         self.found_unsupported: List[int] = []
+        self.silent = silent
 
     def visit_Assign(self, s: ast.Assign) -> None:
         if s.type_comment:
