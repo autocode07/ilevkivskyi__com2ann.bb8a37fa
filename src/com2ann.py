@@ -408,10 +408,7 @@ def process_assign(comment: AssignData, data: FileData,
                                             comment.rvalue_start_offset)
 
             if comment.rvalue_end_line > comment.rvalue_start_line:
-                # Add a space to fix indentation after inserting paren.
-                for i in range(comment.rvalue_end_line, comment.rvalue_start_line, -1):
-                    if lines[i - 1].strip():
-                        lines[i - 1] = ' ' + lines[i - 1]
+                pass
 
     elif comment.none_rvalue and drop_none or comment.ellipsis_rvalue and drop_ellipsis:
         # TODO: more tricky (multi-line) cases.
