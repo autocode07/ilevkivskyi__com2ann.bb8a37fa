@@ -107,7 +107,7 @@ class FileData:
         self.seen: Set[str] = set()
 
 
-class TypeCommentCollector(ast.NodeVisitor):
+class TypeCommentCollector():
     def __init__(self, silent: bool) -> None:
         super().__init__()
         self.silent = silent
