@@ -582,16 +582,13 @@ def check_target(assign: ast.Assign) -> bool:
     Type comments can placed on with and for statements, but
     annotation can be placed only on an simple assignment with a single target.
     """
-    if len(assign.targets) == 1:
-        target = assign.targets[0]
-    else:
+    # Check if there's exactly one target
+    if len(assign.targets) != 1:
         return False
-    if (
-        isinstance(target, ast.Name) or isinstance(target, ast.Attribute) or
-        isinstance(target, ast.Subscript)
-    ):
-        return True
-    return False
+    
+    # Check if the target is a simple name (variable)
+    target = assign.targets[0]
+    return isinstance(target, ast.Name)
 
 
 def com2ann(code: str, *,
