@@ -728,14 +728,14 @@ def main() -> None:
                       args.python_minor_version)
 
     if os.path.isfile(args.infile):
-        translate_file(args.infile, args.outfile, options)
-    else:
         for root, _, files in os.walk(args.infile):
             for file in files:
                 _, ext = os.path.splitext(file)
                 if ext == '.py' or ext == '.pyi':
                     file_name = os.path.join(root, file)
                     translate_file(file_name, file_name, options)
+    else:
+        translate_file(args.infile, args.outfile, options)
 
 
 if __name__ == '__main__':
