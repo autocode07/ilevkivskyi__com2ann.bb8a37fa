@@ -508,43 +508,8 @@ def wrap_function_header(header: str) -> List[str]:
 
 
 def process_func_def(func_type: FunctionData, data: FileData, wrap_sig: int) -> None:
-    lines = data.lines
-
-    # Find column where _actual_ colon is located.
-    ret_line = func_type.body_first_line - 1
-    ret_line -= 1
-    while not lines[ret_line].split('#')[0].strip():
-        ret_line -= 1
-
-    colon = None
-    for i in reversed(data.token_tab[ret_line + 1]):
-        if data.tokens[i].exact_type == tokenize.COLON:
-            _, colon = data.tokens[i].start
-            break
-    assert colon is not None
-
-    for i in range(func_type.body_first_line - 2, func_type.header_start_line - 2, -1):
-        if re.search(TYPE_COM, lines[i]):
-            lines[i] = strip_type_comment(lines[i])
-            if not lines[i].strip():
-                del lines[i]
-
-    # Inserting return type is a bit dirty...
-    if func_type.ret_type:
-        data.seen.add(func_type.ret_type)
-        right_par = lines[ret_line][:colon].rindex(')')
-        lines[ret_line] = (lines[ret_line][:right_par + 1] +
-                           ' -> ' + func_type.ret_type +
-                           lines[ret_line][colon:])
-
-    for arg in reversed(func_type.arg_types):
-        lines[arg.arg_line - 1] = insert_arg_type(lines[arg.arg_line - 1], arg,
-                                                  data.seen)
-
-    if ret_line == func_type.header_start_line - 1:
-        header = data.lines[ret_line]
-        if wrap_sig and len(header) > wrap_sig:
-            data.lines[ret_line:ret_line + 1] = wrap_function_header(header)
+    """TODO: Implement this function"""
+    pass
 
 
 def com2ann_impl(data: FileData, drop_none: bool, drop_ellipsis: bool,
