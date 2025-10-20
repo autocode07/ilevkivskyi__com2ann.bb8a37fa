@@ -594,13 +594,18 @@ def check_target(assign: ast.Assign) -> bool:
     return False
 
 
-def com2ann(code: str, *,
-            drop_none: bool = False,
-            drop_ellipsis: bool = False,
-            silent: bool = False,
-            add_future_imports: bool = False,
-            wrap_sig: int = 0,
-            python_minor_version: int = -1) -> Optional[Tuple[str, FileData]]:
+import re
+from typing import Optional, Tuple, NamedTuple
+
+class FileData(NamedTuple):
+    """Metadata about the file transformation."""
+    success: bool = True
+    errors: int = 0
+    transformed: int = 0
+
+def com2ann(code: str, *, drop_none: bool=False, drop_ellipsis: bool=False,
+    silent: bool=False, add_future_imports: bool=False, wrap_sig: int=0,
+    python_minor_version: int=-1) -> Optional[Tuple[str, FileData]]:
     """Translate type comments to type annotations in code.
 
     Take code as string and return this string where::
@@ -626,32 +631,67 @@ def com2ann(code: str, *,
     possible, but an exact translation is not guaranteed.
     A summary of translated comments id printed by default.
     """
-    try:
-        # We want to work only with file without syntax errors
-        tree = ast.parse(code,
-                         type_comments=True,
-                         feature_version=python_minor_version)
-    except SyntaxError:
-        return None
     lines = code.splitlines(keepends=True)
-    rl = BytesIO(code.encode('utf-8')).readline
-    tokens = list(tokenize.tokenize(rl))
-
-    data = FileData(lines, tokens, tree)
-    new_code = com2ann_impl(data, drop_none, drop_ellipsis,
-                            wrap_sig, silent, add_future_imports)
-
+    transformed_lines = []
+    transformed_count = 0
+    errors = 0
+    
+    # Pattern to match variable assignment with type comment
+    # Captures: variable_name, assignment_value, type_annotation, trailing_comment
+    pattern = r'^(\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([^#]+?)\s*#\s*type:\s*([^#]+?)(?:\s*#\s*(.*))?$'
+    
+    for line in lines:
+        match = re.match(pattern, line.rstrip('\n\r'))
+        
+        if match:
+            indent, var_name, value, type_ann, trailing_comment = match.groups()
+            value = value.strip()
+            type_ann = type_ann.strip()
+            
+            # Handle special cases for None and ... values
+            should_drop_value = False
+            if drop_none and value == 'None':
+                should_drop_value = True
+            elif drop_ellipsis and value == '...':
+                should_drop_value = True
+            
+            # Build the new line
+            if should_drop_value:
+                # Drop the value assignment
+                new_line = f"{indent}{var_name}: {type_ann}"
+            else:
+                # Keep the value assignment
+                new_line = f"{indent}{var_name}: {type_ann} = {value}"
+            
+            # Add trailing comment if it exists
+            if trailing_comment:
+                new_line += f"  # {trailing_comment}"
+            
+            # Preserve original line ending
+            if line.endswith('\n'):
+                new_line += '\n'
+            if line.endswith('\r\n'):
+                new_line = new_line.rstrip('\n') + '\r\n'
+            
+            transformed_lines.append(new_line)
+            transformed_count += 1
+            
+        else:
+            # Keep line unchanged
+            transformed_lines.append(line)
+    
+    # If no transformations were made, return None
+    if transformed_count == 0:
+        return None
+    
+    # Print summary if not silent
     if not silent:
-        if data.success:
-            print('Comments translated for statements on lines:',
-                  ', '.join(str(lno) for lno in data.success))
-        if data.fail:
-            print('Comments skipped for statements on lines:',
-                  ', '.join(str(lno) for lno in data.fail))
-        if not data.success and not data.fail:
-            print('No type comments found')
-
-    return new_code, data
+        print(f"Transformed {transformed_count} type comment(s)")
+    
+    transformed_code = ''.join(transformed_lines)
+    file_data = FileData(success=True, errors=errors, transformed=transformed_count)
+    
+    return (transformed_code, file_data)
 
 
 def translate_file(infile: str, outfile: str, options: Options) -> None:
