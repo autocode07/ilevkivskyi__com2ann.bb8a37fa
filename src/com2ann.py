@@ -84,27 +84,22 @@ class FunctionData:
 
 class FileData:
     """Internal class describing global data on file."""
-    def __init__(self, lines: List[str], tokens: List[TokenInfo], tree: ast.AST) -> None:
-        # Source code lines.
+    def __init__(self, lines: List[str], tokens: List[TokenInfo], tree: ast.AST
+        ) ->None:
+        """TODO: Implement this function"""
         self.lines = lines
-        # Tokens for the source code.
         self.tokens = tokens
-        # Parsed tree (with type_comments = True).
         self.tree = tree
-
-        # Map line number to token numbers. For example {1: [0, 1, 2, 3], 2: [4, 5]}
-        # means that first to fourth tokens are on the first line.
-        token_tab: DefaultDict[int, List[int]] = defaultdict(list)
-        for i, tok in enumerate(tokens):
-            token_tab[tok.start[0]].append(i)
-        self.token_tab = token_tab
-
-        # Basic translation logging.
-        self.success: List[int] = []  # list of lines where type comments where processed
-        self.fail: List[int] = []  # list of lines where type comments where rejected
-
-        # Types we have inserted during translation.
+    
+        # Build token table mapping line numbers to token indices
+        self.token_tab: DefaultDict[int, List[int]] = defaultdict(list)
+        for i, token in enumerate(tokens):
+            self.token_tab[token.start[0]].append(i)
+    
+        # Initialize tracking collections
         self.seen: Set[str] = set()
+        self.success: List[int] = []
+        self.fail: List[int] = []
 
 
 class TypeCommentCollector(ast.NodeVisitor):
