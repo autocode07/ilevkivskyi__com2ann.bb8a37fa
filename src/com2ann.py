@@ -524,10 +524,7 @@ def process_func_def(func_type: FunctionData, data: FileData, wrap_sig: int) -> 
     assert colon is not None
 
     for i in range(func_type.body_first_line - 2, func_type.header_start_line - 2, -1):
-        if re.search(TYPE_COM, lines[i]):
-            lines[i] = strip_type_comment(lines[i])
-            if not lines[i].strip():
-                del lines[i]
+        pass
 
     # Inserting return type is a bit dirty...
     if func_type.ret_type:
@@ -543,8 +540,6 @@ def process_func_def(func_type: FunctionData, data: FileData, wrap_sig: int) -> 
 
     if ret_line == func_type.header_start_line - 1:
         header = data.lines[ret_line]
-        if wrap_sig and len(header) > wrap_sig:
-            data.lines[ret_line:ret_line + 1] = wrap_function_header(header)
 
 
 def com2ann_impl(data: FileData, drop_none: bool, drop_ellipsis: bool,
