@@ -108,11 +108,55 @@ class FileData:
 
 
 class TypeCommentCollector(ast.NodeVisitor):
+
+    def visit_With(self, o: ast.With) -> None:
+        self.visit_unsupported(o)
+
+    def visit_FunctionDef(self, fdef: ast.FunctionDef) -> None:
+        self.visit_function_impl(fdef)
+
+    def visit_AsyncFunctionDef(self, fdef: ast.AsyncFunctionDef) -> None:
+        self.visit_function_impl(fdef)
     def __init__(self, silent: bool) -> None:
         super().__init__()
         self.silent = silent
         self.found: List[Union[AssignData, FunctionData]] = []
         self.found_unsupported: List[int] = []
+
+    def visit_AsyncWith(self, o: ast.AsyncWith) -> None:
+        self.visit_unsupported(o)
+
+    def process_per_arg_comments(self, fdef: Function,
+                                 num_non_defs: int,
+                                 num_kw_non_defs: int) -> List[ArgComment]:
+        args: List[ArgComment] = []
+
+        for i, a in enumerate(fdef.args.args):
+            if a.type_comment:
+                assert a.end_col_offset
+                args.append(ArgComment(a.type_comment,
+                                       a.lineno, a.end_col_offset,
+                                       i >= num_non_defs))
+        if fdef.args.vararg and fdef.args.vararg.type_comment:
+            vararg = fdef.args.vararg
+            assert vararg.end_col_offset
+            args.append(ArgComment(fdef.args.vararg.type_comment,
+                                   vararg.lineno, vararg.end_col_offset,
+                                   False))
+
+        for i, a in enumerate(fdef.args.kwonlyargs):
+            if a.type_comment:
+                assert a.end_col_offset
+                args.append(ArgComment(a.type_comment,
+                                       a.lineno, a.end_col_offset,
+                                       i >= num_kw_non_defs))
+        if fdef.args.kwarg and fdef.args.kwarg.type_comment:
+            kwarg = fdef.args.kwarg
+            assert kwarg.end_col_offset
+            args.append(ArgComment(fdef.args.kwarg.type_comment,
+                                   kwarg.lineno, kwarg.end_col_offset,
+                                   False))
+        return args
 
     def visit_Assign(self, s: ast.Assign) -> None:
         if s.type_comment:
@@ -135,27 +179,11 @@ class TypeCommentCollector(ast.NodeVisitor):
                                tuple_rvalue, none_rvalue, ellipsis_rvalue)
             self.found.append(found)
 
-    def visit_For(self, o: ast.For) -> None:
-        self.visit_unsupported(o)
-
     def visit_AsyncFor(self, o: ast.AsyncFor) -> None:
         self.visit_unsupported(o)
 
-    def visit_With(self, o: ast.With) -> None:
+    def visit_For(self, o: ast.For) -> None:
         self.visit_unsupported(o)
-
-    def visit_AsyncWith(self, o: ast.AsyncWith) -> None:
-        self.visit_unsupported(o)
-
-    def visit_unsupported(self, o: Unsupported) -> None:
-        if o.type_comment:
-            self.found_unsupported.append(o.lineno)
-
-    def visit_FunctionDef(self, fdef: ast.FunctionDef) -> None:
-        self.visit_function_impl(fdef)
-
-    def visit_AsyncFunctionDef(self, fdef: ast.AsyncFunctionDef) -> None:
-        self.visit_function_impl(fdef)
 
     def visit_function_impl(self, fdef: Function) -> None:
         if (fdef.type_comment or
@@ -205,37 +233,9 @@ class TypeCommentCollector(ast.NodeVisitor):
                 self.found.append(FunctionData(c_args, ret, fdef.lineno, body_start))
         self.generic_visit(fdef)
 
-    def process_per_arg_comments(self, fdef: Function,
-                                 num_non_defs: int,
-                                 num_kw_non_defs: int) -> List[ArgComment]:
-        args: List[ArgComment] = []
-
-        for i, a in enumerate(fdef.args.args):
-            if a.type_comment:
-                assert a.end_col_offset
-                args.append(ArgComment(a.type_comment,
-                                       a.lineno, a.end_col_offset,
-                                       i >= num_non_defs))
-        if fdef.args.vararg and fdef.args.vararg.type_comment:
-            vararg = fdef.args.vararg
-            assert vararg.end_col_offset
-            args.append(ArgComment(fdef.args.vararg.type_comment,
-                                   vararg.lineno, vararg.end_col_offset,
-                                   False))
-
-        for i, a in enumerate(fdef.args.kwonlyargs):
-            if a.type_comment:
-                assert a.end_col_offset
-                args.append(ArgComment(a.type_comment,
-                                       a.lineno, a.end_col_offset,
-                                       i >= num_kw_non_defs))
-        if fdef.args.kwarg and fdef.args.kwarg.type_comment:
-            kwarg = fdef.args.kwarg
-            assert kwarg.end_col_offset
-            args.append(ArgComment(fdef.args.kwarg.type_comment,
-                                   kwarg.lineno, kwarg.end_col_offset,
-                                   False))
-        return args
+    def visit_unsupported(self, o: Unsupported) -> None:
+        if o.type_comment:
+            self.found_unsupported.append(o.lineno)
 
     def process_function_comment(self, fdef: Function,
                                  f_args: List[str],
