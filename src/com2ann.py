@@ -686,46 +686,37 @@ def translate_file(infile: str, outfile: str, options: Options) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("-o", "--outfile",
-                        help="output file, will be overwritten if exists,\n"
-                             "defaults to input file")
-    parser.add_argument("infile",
-                        help="input file or directory for translation, must\n"
-                             "contain no syntax errors, for directory\n"
-                             "the outfile is ignored and translation is\n"
-                             "made in place")
-    parser.add_argument("-s", "--silent",
-                        help="Do not print summary for line numbers of\n"
-                             "translated and rejected comments",
-                        action="store_true")
-    parser.add_argument("-n", "--drop-none",
-                        help="drop any None as assignment value during\n"
-                        "translation if it is annotated by a type comment",
-                        action="store_true")
-    parser.add_argument("-e", "--drop-ellipsis",
-                        help="drop any Ellipsis (...) as assignment value during\n"
-                        "translation if it is annotated by a type comment",
-                        action="store_true")
+
+    args = parser.parse_args()
     parser.add_argument("-i", "--add-future-imports",
                         help="Add 'from __future__ import annotations' to any file\n"
                         "where type comments were successfully translated",
                         action="store_true")
-    parser.add_argument("-w", "--wrap-signatures",
-                        help="Wrap function headers that are longer than given length",
-                        type=int, default=0)
     parser.add_argument("-v", "--python-minor-version",
                         help="Python 3 minor version to use to parse the files",
                         type=int, default=-1)
-
-    args = parser.parse_args()
-    if args.outfile is None:
-        args.outfile = args.infile
+    parser.add_argument("-w", "--wrap-signatures",
+                        help="Wrap function headers that are longer than given length",
+                        type=int, default=0)
 
     options = Options(args.drop_none, args.drop_ellipsis,
                       args.silent, args.add_future_imports,
                       args.wrap_signatures,
                       args.python_minor_version)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("-e", "--drop-ellipsis",
+                        help="drop any Ellipsis (...) as assignment value during\n"
+                        "translation if it is annotated by a type comment",
+                        action="store_true")
+    parser.add_argument("-n", "--drop-none",
+                        help="drop any None as assignment value during\n"
+                        "translation if it is annotated by a type comment",
+                        action="store_true")
+    if args.outfile is None:
+        args.outfile = args.infile
+    parser.add_argument("-o", "--outfile",
+                        help="output file, will be overwritten if exists,\n"
+                             "defaults to input file")
 
     if os.path.isfile(args.infile):
         translate_file(args.infile, args.outfile, options)
@@ -736,6 +727,15 @@ def main() -> None:
                 if ext == '.py' or ext == '.pyi':
                     file_name = os.path.join(root, file)
                     translate_file(file_name, file_name, options)
+    parser.add_argument("-s", "--silent",
+                        help="Do not print summary for line numbers of\n"
+                             "translated and rejected comments",
+                        action="store_true")
+    parser.add_argument("infile",
+                        help="input file or directory for translation, must\n"
+                             "contain no syntax errors, for directory\n"
+                             "the outfile is ignored and translation is\n"
+                             "made in place")
 
 
 if __name__ == '__main__':
