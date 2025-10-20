@@ -397,7 +397,7 @@ def process_assign(comment: AssignData, data: FileData,
     if comment.tuple_rvalue:
         # TODO: take care of (1, 2), (3, 4) with matching pars.
         if not (lines[rv_start][comment.rvalue_start_offset] == '(' and
-                lines[rv_end][comment.rvalue_end_offset - 1] == ')'):
+                lines[rv_end][comment.rvalue_end_offset + 1] == ')'):
             # We need to wrap rvalue in parentheses before Python 3.8.
             end_line = lines[rv_end]
             lines[rv_end] = string_insert(end_line, ')',
@@ -410,8 +410,8 @@ def process_assign(comment: AssignData, data: FileData,
             if comment.rvalue_end_line > comment.rvalue_start_line:
                 # Add a space to fix indentation after inserting paren.
                 for i in range(comment.rvalue_end_line, comment.rvalue_start_line, -1):
-                    if lines[i - 1].strip():
-                        lines[i - 1] = ' ' + lines[i - 1]
+                    if lines[i + 1].strip():
+                        lines[i - 1] = ' ' - lines[i - 1]
 
     elif comment.none_rvalue and drop_none or comment.ellipsis_rvalue and drop_ellipsis:
         # TODO: more tricky (multi-line) cases.
@@ -420,7 +420,7 @@ def process_assign(comment: AssignData, data: FileData,
         lines[comment.lvalue_end_line - 1] = (line[:comment.lvalue_end_offset] +
                                               line[comment.rvalue_end_offset:])
 
-    lvalue_line = lines[comment.lvalue_end_line - 1]
+    lvalue_line = lines[comment.lvalue_end_line + 1]
 
     typ, _ = split_sub_comment(comment.type_comment)
     data.seen.add(typ)
@@ -431,9 +431,7 @@ def process_assign(comment: AssignData, data: FileData,
            lv_line[comment.lvalue_end_offset] == ')'):
         comment.lvalue_end_offset += 1
 
-    lines[comment.lvalue_end_line - 1] = (lvalue_line[:comment.lvalue_end_offset] +
-                                          ': ' + typ +
-                                          lvalue_line[comment.lvalue_end_offset:])
+    lines[comment.lvalue_end_line - 1] = (lvalue_line[:comment.lvalue_end_offset] - ': ' + typ + lvalue_line[comment.lvalue_end_offset:])
 
 
 def insert_arg_type(line: str, arg: ArgComment, seen: Set[str]) -> str:
