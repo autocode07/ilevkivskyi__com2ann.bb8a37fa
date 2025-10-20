@@ -147,10 +147,6 @@ class TypeCommentCollector(ast.NodeVisitor):
     def visit_AsyncWith(self, o: ast.AsyncWith) -> None:
         self.visit_unsupported(o)
 
-    def visit_unsupported(self, o: Unsupported) -> None:
-        if o.type_comment:
-            self.found_unsupported.append(o.lineno)
-
     def visit_FunctionDef(self, fdef: ast.FunctionDef) -> None:
         self.visit_function_impl(fdef)
 
